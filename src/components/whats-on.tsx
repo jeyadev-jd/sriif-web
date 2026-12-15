@@ -46,6 +46,8 @@ export function WhatsOnPopup() {
   const body = p.body || ev?.summary || "";
   const cta = p.ctaHref ? { label: p.ctaLabel || "Learn more", href: href(p.ctaHref) } : ev ? { label: ev.date >= day ? "View & register" : "See highlights", href: `/events/view?id=${ev.id}` } : null;
   const media = p.kind === "Image" || p.kind === "Video";
+  // Two columns only when there is an event list to show; otherwise one column, so no empty half.
+  const split = side.length > 0;
 
   const nav = n > 1 && (
     <div className="flex items-center gap-2">
@@ -59,7 +61,7 @@ export function WhatsOnPopup() {
   // Rendered into <body> so no page wrapper or header can sit above it.
   return createPortal(
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-900/60 p-4" onClick={close}>
-      <div key={p.id} role="dialog" aria-modal="true" aria-labelledby="whatson-h" className={`pop-in relative max-h-[88dvh] w-full overflow-y-auto rounded-3xl bg-white shadow-2xl ${media ? "max-w-3xl" : "grid max-w-4xl md:grid-cols-[1.05fr_1fr] md:overflow-hidden"}`} onClick={(e) => e.stopPropagation()}>
+      <div key={p.id} role="dialog" aria-modal="true" aria-labelledby="whatson-h" className={`pop-in relative max-h-[88dvh] w-full overflow-y-auto rounded-3xl bg-white shadow-2xl ${media ? "max-w-3xl" : split ? "grid max-w-4xl md:grid-cols-[1.05fr_1fr] md:overflow-hidden" : "max-w-2xl"}`} onClick={(e) => e.stopPropagation()}>
         <button onClick={close} aria-label="Close announcement" className="absolute right-3 top-3 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-white/90 text-brand-dark shadow hover:bg-white"><X size={20} aria-hidden /></button>
         {media ? (
           <>
@@ -81,7 +83,7 @@ export function WhatsOnPopup() {
             <div className="relative flex flex-col justify-end overflow-hidden bg-brand-dark p-7 text-white md:p-9">
               <Image src={p.img || asset("/img/sriif1.webp")} alt="" fill sizes="(min-width:768px) 450px, 100vw" unoptimized={p.img.startsWith("data:")} className="object-cover opacity-40" />
               <span className="absolute inset-0 bg-gradient-to-t from-brand-dark via-brand-dark/70 to-brand-dark/20" aria-hidden />
-              <div className="relative pt-10 md:pt-40">
+              <div className={`relative pt-10 ${split ? "md:pt-40" : "md:pt-24"}`}>
                 <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-accent">
                   {ev ? <><CalendarDays size={15} aria-hidden />{ev.date >= day ? "Upcoming event" : "Past event"}</> : <><Megaphone size={15} aria-hidden />What&apos;s happening at SRIIF</>}
                 </p>
@@ -90,8 +92,8 @@ export function WhatsOnPopup() {
                 <p className="mt-3 text-sm text-white/80 md:text-base">{body}</p>
               </div>
             </div>
-            <div className="flex flex-col p-6 md:p-8">
-              {side.length > 0 && <>
+            <div className={`flex flex-col ${split ? "p-6 md:p-8" : "px-6 py-5 md:px-9"}`}>
+              {split && <>
                 <p className="text-xs font-bold uppercase tracking-[0.2em] text-slate-500">{p.list === "Past events" ? "Recent events" : "Coming up"}</p>
                 <ul className="mt-3 divide-y divide-slate-100">
                   {side.map((e) => (
@@ -99,7 +101,7 @@ export function WhatsOnPopup() {
                   ))}
                 </ul>
               </>}
-              <div className="mt-auto flex flex-wrap items-center gap-2 pt-6">
+              <div className={`mt-auto flex flex-wrap items-center gap-2 ${split ? "pt-6" : ""}`}>
                 {cta && <LinkButton href={cta.href} variant="accent" className="min-h-11">{cta.label}</LinkButton>}
                 <LinkButton href="/events" variant="outline" className="min-h-11">See all events</LinkButton>
                 {nav && <span className="ml-auto">{nav}</span>}

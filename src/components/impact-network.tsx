@@ -1,7 +1,9 @@
 "use client";
 
 import { Award, CalendarDays, FileBadge, IndianRupee, Lightbulb, Rocket, Users, Venus } from "lucide-react";
+import Image from "next/image";
 import { CountUp } from "./count-up";
+import { asset } from "@/lib/site";
 import { useKpis } from "./cms-blocks";
 import { LIMITS, sectionText } from "@/lib/section-text";
 import { seed } from "@/lib/seed";
@@ -10,21 +12,7 @@ import { useStore } from "@/lib/store";
 /** Card icons, in card order (left column top→bottom, then right column). */
 const ICONS = [Users, IndianRupee, Rocket, Venus, FileBadge, Lightbulb, Award, CalendarDays];
 
-/** Ecosystem impact: an animated node network with KPI cards around it. Numbers count up on scroll. */
-
-// Points of a two-ring network around the centre (viewBox 0..400).
-const C = 200;
-const ring = (r: number, k: number, off = 0) => Array.from({ length: k }, (_, i) => {
-  const a = (i / k) * Math.PI * 2 + off;
-  return [C + r * Math.cos(a), C + r * Math.sin(a)] as const;
-});
-const OUTER = ring(170, 12, -Math.PI / 2);
-const MID = ring(115, 12, -Math.PI / 2 + Math.PI / 12);
-const INNER = ring(60, 6, -Math.PI / 2);
-const LINES: [readonly [number, number], readonly [number, number], "o" | "a"][] = [];
-OUTER.forEach((p, i) => { LINES.push([p, OUTER[(i + 1) % 12], "o"]); LINES.push([p, MID[i], "o"]); LINES.push([p, MID[(i + 11) % 12], "a"]); });
-MID.forEach((p, i) => { LINES.push([p, MID[(i + 2) % 12], "a"]); LINES.push([p, INNER[Math.floor(i / 2)], "o"]); });
-INNER.forEach((p, i) => { LINES.push([p, INNER[(i + 2) % 6], "a"]); });
+/** Ecosystem impact: SRIIF logo in rings with KPI cards around it. Numbers count up on scroll. */
 
 export function ImpactNetwork() {
   const kpis = useKpis();
@@ -50,20 +38,15 @@ export function ImpactNetwork() {
         </div>
 
         <div className="mt-12 grid items-center gap-8 lg:grid-cols-[1fr_minmax(0,460px)_1fr]">
-          {/* Network (centre column on desktop, top on phones) */}
-          <div className="relative mx-auto aspect-square w-full max-w-[420px] lg:order-2 lg:max-w-none">
-            <div className="absolute inset-[18%] rounded-full bg-brand/40 blur-3xl" aria-hidden />
-            <svg viewBox="0 0 400 400" className="net-spin relative h-full w-full" aria-hidden>
-              <circle cx={C} cy={C} r="190" fill="none" stroke="#1b60b1" strokeOpacity=".35" strokeDasharray="2 8" />
-              <ellipse cx={C} cy={C} rx="196" ry="70" fill="none" stroke="#3d7fd6" strokeOpacity=".25" className="net-orbit" />
-              {LINES.map(([a, b, t], i) => (
-                <line key={i} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={t === "o" ? "#c0202a" : "#e0424a"} strokeWidth="2" strokeLinecap="round" className="net-line" style={{ animationDelay: `${(i % 12) * 0.25}s` }} />
-              ))}
-              {[...OUTER, ...MID, ...INNER].map(([x, y], i) => (
-                <circle key={i} cx={x} cy={y} r={i < 12 ? 6 : 5} fill="#0a1630" stroke="#3d7fd6" strokeWidth="2.5" className="net-node" style={{ animationDelay: `${(i % 8) * 0.3}s` }} />
-              ))}
-              <circle cx={C} cy={C} r="12" fill="#3d7fd6" className="net-core" />
-            </svg>
+          {/* Centre: SRIIF logo in soft rings (centre column on desktop, top on phones) */}
+          <div className="relative mx-auto grid aspect-square w-full max-w-[360px] place-items-center lg:order-2 lg:max-w-none">
+            <div className="absolute inset-[22%] rounded-full bg-brand/40 blur-3xl" aria-hidden />
+            {[0, 12, 24, 36].map((inset, i) => (
+              <span key={inset} className="absolute rounded-full border border-white/10" style={{ inset: `${inset}%`, borderColor: i === 3 ? "rgba(192,32,42,.45)" : undefined }} aria-hidden />
+            ))}
+            <div className="relative grid size-[34%] place-items-center rounded-full bg-white shadow-2xl shadow-brand/40 ring-4 ring-white/10">
+              <Image src={asset("/img/logo-c.png")} alt="SRIIF" width={160} height={160} className="h-[86%] w-[86%] rounded-full object-cover" />
+            </div>
           </div>
           {[items.slice(0, 4), items.slice(4)].map((col, c) => (
             <ul key={c} className={`grid grid-cols-2 gap-4 lg:grid-cols-1 ${c === 0 ? "lg:order-1" : "lg:order-3"}`}>

@@ -6,6 +6,7 @@ import { Eye, Save, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { SITE_CATEGORIES, syncSiteEvent, type FormDef, type FormSection } from "@/lib/forms";
 import { useStore } from "@/lib/store";
+import { gatewayOn } from "@/lib/billing";
 import { Badge, Button, Card, cx, Field, Modal } from "../ui";
 import { call } from "./api";
 import { FormRenderer } from "./renderer";
@@ -16,7 +17,8 @@ const rid = (p: string) => `${p}${Math.random().toString(36).slice(2, 8)}`;
 type Tab = "Questions" | "Details" | "Share";
 
 export function Builder({ initial, onSaved }: { initial: FormDef; onSaved: (d: FormDef) => void }) {
-  const { update } = useStore();
+  const { update, db } = useStore();
+  const gatewayOnNow = gatewayOn(db.cms.billing);
   const [d, setD] = useState<FormDef>(initial);
   const [tab, setTab] = useState<Tab>("Questions");
   const [preview, setPreview] = useState(false);
@@ -65,7 +67,7 @@ export function Builder({ initial, onSaved }: { initial: FormDef; onSaved: (d: F
         {d.event && <EventWhen d={d} up={up} />}
         <Card title="Tickets & payment">
         <div className="mb-4 grid gap-3 sm:grid-cols-2">
-          <Field label="Payment" hint={d.payment === "online" ? "Uses the YouPI gateway once SRIIF configures it; until then attendees pay by UPI." : undefined}><select className="field" value={d.payment} onChange={(e) => up({ payment: e.target.value as FormDef["payment"] })}><option value="free">Free</option><option value="upi">UPI / bank transfer with reference (verified by SRIIF)</option><option value="online">Online gateway (YouPI)</option></select></Field>
+          <Field label="Payment" hint={d.payment === "online" ? "Uses the YouPI gateway once SRIIF configures it; until then attendees pay by UPI." : undefined}><select className="field" value={d.payment} onChange={(e) => up({ payment: e.target.value as FormDef["payment"] })}><option value="free">Free</option><option value="upi">UPI / bank transfer with reference (verified by SRIIF)</option>{(d.payment === "online" || gatewayOnNow) && <option value="online">Online gateway (YouPI)</option>}</select></Field>
         </div>
         {d.tickets.length === 0 && <p className="mb-3 text-sm text-slate-500">No tickets: everyone simply registers. Add ticket types for tiers, paid entry or limited seats per type.</p>}
         <div className="grid gap-2">{d.tickets.map((t, i) => (

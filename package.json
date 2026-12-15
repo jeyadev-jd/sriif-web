@@ -13,7 +13,12 @@
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio",
     "setup": "npm run db:up && prisma migrate deploy && prisma db seed",
-    "test": "node --conditions=react-server --import tsx --test \"src/**/*.test.ts\""
+    "admin:invite": "tsx scripts/admin-invite.ts",
+    "test": "node --conditions=react-server --import tsx --test \"src/**/*.test.ts\"",
+    "pages:build": "rm -rf out && STATIC_EXPORT=1 NEXT_PUBLIC_API=1 next build",
+    "pages:deploy": "npm run pages:build && wrangler pages deploy out --project-name sriif-portal",
+    "api:build": "node edge/build.mjs",
+    "api:deploy": "node edge/build.mjs && supabase functions deploy api --no-verify-jwt"
   },
   "dependencies": {
     "@prisma/adapter-pg": "7.10.1",
@@ -21,17 +26,20 @@
     "exceljs": "^4.4.0",
     "lucide-react": "^1.80.0",
     "next": "16.4.6",
+    "nodemailer": "^6.9.16",
     "pg": "8.23.1",
     "qrcode": "^1.5.4",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "redis": "6.3.1",
     "server-only": "0.0.1",
-    "simple-icons": "16.38.1"
+    "simple-icons": "16.38.1",
+    "zcatalyst-sdk-node": "^3.4.0"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
+    "@types/nodemailer": "^6.4.17",
     "@types/pg": "8.23.1",
     "@types/qrcode": "^1.5.5",
     "@types/react": "^19",
@@ -40,8 +48,10 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "prisma": "7.10.1",
+    "supabase": "^3.6.0",
     "tailwindcss": "4.3.3",
     "tsx": "4.21.0",
-    "typescript": "^5"
+    "typescript": "^5",
+    "wrangler": "^4.173.1"
   }
 }

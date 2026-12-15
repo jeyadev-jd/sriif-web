@@ -5,7 +5,7 @@ import pg from "pg";
 
 const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
 if (!email) process.exit(0);
-const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
+const client = new pg.Client({ connectionString: process.env.DIRECT_URL ?? process.env.DATABASE_URL });
 await client.connect();
 try {
   const { rows } = await client.query(`SELECT 1 FROM "User" WHERE role = 'admin' LIMIT 1`);

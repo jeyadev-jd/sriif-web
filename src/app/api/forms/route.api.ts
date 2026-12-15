@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { cleanDef, type FormDef } from "@/lib/forms";
 import { nowStamp } from "@/lib/store-utils";
 import { currentUser } from "@/server/auth";
-import { getForm, getFormBySlug, listForms, listRegs, saveForm } from "@/server/forms";
+import { getForm, getFormBySlug, listForms, regsByForm, saveForm } from "@/server/forms";
 import { sameOrigin } from "@/server/session";
 import { serialWrite } from "@/server/write-queue";
 
@@ -11,7 +11,8 @@ export async function GET() {
   const u = await currentUser();
   if (u?.role !== "admin" && u?.role !== "accountant") return Response.json({ error: "Not allowed." }, { status: 403 });
   const forms = await listForms();
-  const counts = await Promise.all(forms.map(async (f) => { const r = await listRegs(f.id); return { total: r.filter((x) => x.status !== "Cancelled").length, checkedIn: r.filter((x) => x.checkedInAt).length, paid: r.filter((x) => x.payStatus === "Paid").reduce((a, x) => a + x.amount, 0) }; }));
+  const byForm = await regsByForm(forms.map((f) => f.id));
+  const counts = forms.map((f) => { const r = byForm.get(f.id) ?? []; return { total: r.filter((x) => x.status !== "Cancelled").length, checkedIn: r.filter((x) => x.checkedInAt).length, paid: r.filter((x) => x.payStatus === "Paid").reduce((a, x) => a + x.amount, 0) }; });
   return Response.json({ forms: forms.map((f, i) => ({ ...f, stats: counts[i] })) });
 }
 

@@ -1,6 +1,7 @@
 "use client";
 
 // Website content manager: pop-up, impact numbers, events and brochures, gallery, testimonials, board, social links.
+import { safeHref } from "@/lib/safe-url";
 import { ExternalLink } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -90,7 +91,7 @@ export default function CmsPage() {
       {tab === "Startup showcase" && (
         <Editor title="Showcase startups" rows={rows("showcase")} head={["Startup", "Sector", "Website", "Home page"]} onMove={move("showcase")}
           extra={notListed.length > 0 && <Button size="sm" variant="outline" className="min-h-10" onClick={importStartups}>Import {notListed.length} from portal</Button>}
-          cells={(r) => [<span key="n"><b>{String(r.name)}</b><span className="block text-xs text-slate-500">{String(r.desc)}</span></span>, String(r.sector), r.website ? <a key="w" className="text-brand underline" href={String(r.website)} target="_blank" rel="noreferrer">{String(r.website).replace(/^https?:\/\//, "")}</a> : <Badge key="w" tone="amber">No website</Badge>,
+          cells={(r) => [<span key="n"><b>{String(r.name)}</b><span className="block text-xs text-slate-500">{String(r.desc)}</span></span>, String(r.sector), r.website ? <a key="w" className="text-brand underline" href={safeHref(r.website)} target="_blank" rel="noreferrer">{String(r.website).replace(/^https?:\/\//, "")}</a> : <Badge key="w" tone="amber">No website</Badge>,
             <label key="s" className="flex min-h-10 items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5" checked={!!r.show} onChange={(e) => update((d) => { d.cms.showcase.find((x) => x.id === r.id)!.show = e.target.checked; }, `Website: ${e.target.checked ? "showing" : "hid"} ${String(r.name)}`)} />{r.show ? "Shown" : "Hidden"}</label>]}
           fields={[{ key: "name", label: "Startup name", required: true }, { key: "sector", label: "Sector", required: true }, { key: "stage", label: "Stage" }, { key: "year", label: "Year incubated" }, { key: "desc", label: "One-line description", required: true, wide: true }, { key: "website", label: "Website URL", hint: "Visitors who click the startup open this site", wide: true }, { key: "logo", label: "Logo", type: "image", hint: "Square PNG under 800 KB" }, { key: "show", label: "Show on home page", type: "checkbox" }]}
           blank={() => ({ id: uid(), name: "", sector: "", stage: "", year: "", desc: "", website: "https://", logo: "", show: true })} onSave={save("showcase", "showcase startup")} onDelete={del("showcase", "showcase startup")} />

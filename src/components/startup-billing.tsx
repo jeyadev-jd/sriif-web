@@ -6,15 +6,10 @@
 import { AlertTriangle, CheckCircle2, CreditCard, Landmark, QrCode } from "lucide-react";
 import QRCode from "qrcode";
 import { useEffect, useState } from "react";
-import { docNo, monthLabel, orderIdFor, outstanding, settings, upiUri } from "@/lib/billing";
+import { docNo, gatewayOn, monthLabel, outstanding, settings, upiUri } from "@/lib/billing";
 import { fmtDate, inr, useStore } from "@/lib/store";
 import type { Autopay, Invoice, Startup } from "@/lib/types";
 import { Badge, Button, Card, cx, Field, Modal } from "./ui";
-
-type YoupiResponse = { status?: string; utr?: string; order_id?: string };
-declare global {
-  interface Window { Youpi?: { pay: (o: { order_id: string; amount: number; currency: "INR"; name: string; description: string; handler: (r: YoupiResponse) => void; onClose?: () => void }) => void } }
-}
 
 /** Reminder strip with every unpaid due by month name. Shown on the portal dashboard and the billing page. */
 export function DuesBanner({ s, compact, onPay }: { s: Startup; compact?: boolean; onPay?: (id: string) => void }) {
@@ -35,50 +30,31 @@ export function DuesBanner({ s, compact, onPay }: { s: Startup; compact?: boolea
   );
 }
 
-/** Load the gateway's checkout script once (only from the https address SRIIF configured). */
-function useYoupi(url: string, key: string, enabled: boolean) {
-  const [ready, setReady] = useState(false);
-  useEffect(() => {
-    if (!enabled || !/^https:\/\/[\w.-]+(:\d+)?$/.test(url)) return;
-    if (window.Youpi) { setReady(true); return; } // eslint-disable-line react-hooks/set-state-in-effect
-    const el = document.createElement("script");
-    el.src = `${url}/youpi.js`;
-    el.async = true;
-    el.dataset.youpiKey = key;
-    el.dataset.currency = "INR";
-    el.onload = () => setReady(!!window.Youpi);
-    document.head.appendChild(el);
-  }, [url, key, enabled]);
-  return ready;
-}
-
 /** Pay one due: online through the gateway (if SRIIF set one up), UPI app / QR, or bank transfer with the UTR. */
 export function PayModal({ s, i, balance, onClose, onSubmitUtr }: { s: Startup; i: Invoice; balance: number; onClose: () => void; onSubmitUtr: (utr: string) => void }) {
   const { db } = useStore();
   const b = db.cms.billing;
-  const gw = b.gateway;
-  const online = gw?.provider === "YouPI" && !!gw.url && !!gw.key;
+  const online = gatewayOn(b);
   const [tab, setTab] = useState<"online" | "upi" | "bank">(online ? "online" : "upi");
   const [utr, setUtr] = useState("");
   const [qr, setQr] = useState("");
   const [note, setNote] = useState("");
-  const ready = useYoupi(gw?.url ?? "", gw?.key ?? "", online);
+  const [busy, setBusy] = useState(false);
   const ref = `${s.id}-${i.id}`.slice(0, 35);
   const link = b.bank.upi ? upiUri(b, balance, `${s.name.slice(0, 20)} ${i.title || i.period}`, ref) : "";
   useEffect(() => { if (link) QRCode.toDataURL(link, { margin: 1, width: 220 }).then(setQr).catch(() => setQr("")); }, [link]);
   const utrOk = /^[A-Za-z0-9]{6,30}$/.test(utr.trim());
 
-  const payOnline = () => {
-    if (!window.Youpi) return setNote("The payment page could not be loaded. Try UPI or bank transfer instead.");
-    window.Youpi.pay({
-      order_id: orderIdFor(s.id, i.id), amount: Math.round(balance * 100) / 100, currency: "INR", name: b.legalName, description: `${s.name}: ${i.title || i.period}`,
-      handler: (r) => {
-        // Browser callbacks do not prove payment; the server webhook confirms it. Keep the UTR for SRIIF to match.
-        if (r.utr && /^[A-Za-z0-9]{6,30}$/.test(r.utr)) onSubmitUtr(r.utr);
-        setNote("Thank you. Your payment is being verified; the receipt appears here once it is confirmed.");
-      },
-      onClose: () => undefined,
-    });
+  // The server creates the payment for the exact balance and returns YouPI's checkout page; we open it here.
+  // Paid is set only by the gateway's signed webhook, never by this page.
+  const payOnline = async () => {
+    setBusy(true); setNote("");
+    const r = await fetch("/api/payments/youpi/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ iid: i.id }) }).catch(() => null);
+    const j = (await r?.json().catch(() => ({}))) as { checkoutUrl?: string; error?: string; fallback?: boolean } | undefined;
+    setBusy(false);
+    if (j?.fallback) setTab("upi");
+    if (!r?.ok || !j?.checkoutUrl) return setNote(j?.error || "The payment page could not be opened. Try UPI or bank transfer instead.");
+    window.location.href = j.checkoutUrl;
   };
 
   return (
@@ -86,18 +62,18 @@ export function PayModal({ s, i, balance, onClose, onSubmitUtr }: { s: Startup; 
       <div className="grid gap-4 text-sm">
         <p className="text-base">Amount: <b>{inr(balance)}</b> <span className="text-slate-500">(incl. GST) · due {fmtDate(i.due)}</span></p>
         <div className="flex gap-1 rounded-lg bg-slate-100 p-1" role="tablist">
-          <TabBtn on={tab === "online"} onClick={() => setTab("online")}><CreditCard size={16} aria-hidden />Pay online</TabBtn>
+          {online && <TabBtn on={tab === "online"} onClick={() => setTab("online")}><CreditCard size={16} aria-hidden />Pay online</TabBtn>}
           <TabBtn on={tab === "upi"} onClick={() => setTab("upi")}><QrCode size={16} aria-hidden />UPI</TabBtn>
           <TabBtn on={tab === "bank"} onClick={() => setTab("bank")}><Landmark size={16} aria-hidden />Bank transfer</TabBtn>
         </div>
         {tab === "online" && !online && <div className="grid gap-2 rounded-lg bg-surface p-3">
           <p className="font-semibold">Online payment is not switched on yet.</p>
-          <p className="text-slate-600">SRIIF is setting up its YouPI payment gateway. Until then, pay with UPI or bank transfer and submit the reference; it is the same payment.</p>
+          <p className="text-slate-600">Pay with UPI or bank transfer and submit the reference; it is the same payment.</p>
           <Button variant="outline" onClick={() => setTab("upi")}>Pay with UPI instead</Button>
         </div>}
         {tab === "online" && online && <div className="grid gap-3">
           <p>Pay securely with any UPI app through SRIIF&apos;s payment page. Your due is marked paid once the payment is confirmed with the bank.</p>
-          <Button onClick={payOnline} disabled={!ready}>{ready ? `Pay ${inr(balance)} online` : "Loading payment page…"}</Button>
+          <Button onClick={payOnline} disabled={busy}>{busy ? "Opening payment page…" : `Pay ${inr(balance)} online`}</Button>
         </div>}
         {tab === "upi" && (b.bank.upi ? <div className="grid justify-items-center gap-3 text-center">
           {/* eslint-disable-next-line @next/next/no-img-element -- generated data URL */}

@@ -5,6 +5,7 @@
 // It is an external store read with useSyncExternalStore: while React hydrates prerendered HTML
 // (including Suspense boundaries that hydrate late), components get the server snapshot (seed
 // data, no user, no date), so the markup always matches; afterwards they switch to browser data.
+import { makeDelta } from "./delta";
 import { useSyncExternalStore, type ReactNode } from "react";
 import { seed } from "./seed";
 import { nowStamp } from "./store-utils";
@@ -75,7 +76,7 @@ let dirty = false;
 let flushing = false;
 
 async function api<T>(path: string, body?: unknown): Promise<T> {
-  const r = await fetch(`${BASE_PATH}/api/${path}`, body === undefined ? { cache: "no-store" } : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const r = await fetch(`${BASE_PATH}/api/${path}`, body === undefined ? { cache: "no-cache" } : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error((j as { error?: string }).error ?? `Request failed (${r.status})`);
   return j as T;
@@ -98,7 +99,8 @@ async function flush() {
   while (dirty) {
     dirty = false;
     try {
-      const r = await api<{ userId: string | null; db: DB }>("state", { base, next: state.db });
+      // Only the changes since the last saved state go to the server (see lib/delta.ts).
+      const r = await api<{ userId: string | null; db: DB }>("state", makeDelta(base, state.db));
       base = withDefaults(r.db);
       if (!dirty) set({ db: base, userId: r.userId, error: "" });
     } catch (e) {
@@ -129,26 +131,24 @@ function update(fn: (d: DB) => void, auditAction?: string) {
   if (API) { dirty = true; void flush(); }
 }
 
-/** Step 1 of login. Returns an error message, or "" when the OTP was sent. */
-async function sendOtp(email: string): Promise<string> {
+/** Email + password sign-in. Returns the user, { need2fa } when the authenticator code is needed, or an error. */
+async function signIn(email: string, password: string, code?: string): Promise<User | { need2fa: true; error?: string } | string> {
   if (API) {
-    try { await api("auth/otp", { email }); return ""; } catch (e) { return (e as Error).message; }
-  }
-  const u = state.db.users.find((x) => x.email.toLowerCase() === email.trim().toLowerCase());
-  if (!u || u.role === "mentor") return "This email is not registered. Only teams onboarded by SRIIF can log in.";
-  if (!u.active) return "This account is disabled. Contact SRIIF admin.";
-  return "";
-}
-
-/** Step 2 of login. Returns the user, or an error message. */
-async function verifyOtp(email: string, otp: string, demoOtp: string): Promise<User | string> {
-  if (API) {
-    try { await api("auth/verify", { email, otp }); } catch (e) { return (e as Error).message; }
+    const r = await fetch(`${BASE_PATH}/api/auth/login`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password, code }) });
+    const j = (await r.json().catch(() => ({}))) as { ok?: boolean; need2fa?: boolean; error?: string };
+    if (j.need2fa) return { need2fa: true, error: j.error };
+    if (!r.ok || !j.ok) return j.error ?? `Login failed (${r.status}).`;
     await refresh();
     return state.db.users.find((u) => u.id === state.userId) ?? "Login failed.";
   }
-  if (otp !== demoOtp) return "Wrong OTP.";
-  return login(email) ?? "Login failed.";
+  // Static preview build without a server: there are no passwords, accounts are picked by email.
+  return login(email) ?? "This email is not registered.";
+}
+
+/** Sends a password reset link. Always resolves with a neutral message unless the request itself failed. */
+async function forgotPassword(email: string): Promise<string> {
+  try { const r = await api<{ message?: string }>("auth/forgot", { email }); return r.message ?? "If this email is registered, a reset link has been sent."; }
+  catch (e) { return (e as Error).message; }
 }
 
 function login(email: string) {
@@ -177,7 +177,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 export function useStore() {
   const s = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const user = s.db.users.find((u) => u.id === s.userId && u.active && u.role !== "mentor") ?? null;
-  return { ready: s.ready, day: s.day, db: s.db, user, error: s.error, login, logout, update, reset, sendOtp, verifyOtp, clearError };
+  return { ready: s.ready, day: s.day, db: s.db, user, error: s.error, login, logout, update, reset, signIn, forgotPassword, clearError };
 }
 
 /** The startup a page should show. Startup users are locked to their own startup. */

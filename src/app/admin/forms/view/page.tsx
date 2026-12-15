@@ -61,13 +61,13 @@ function Responses({ def, regs, admin, onChange }: { def: FormDef; regs: Reg[]; 
   const table = () => [["Submitted", "Name", "Email", "Phone", "Ticket", "Qty", "Amount", "Payment", "UTR", "Status", "Checked in", "Door code", ...fields.filter((f) => !["f_name", "f_email", "f_phone"].includes(f.id)).map((f) => f.label)],
     ...rows.map((r) => [r.at, r.name, r.email, r.phone, ticketName(r.ticketId), r.qty, r.amount, r.payStatus, r.utr ?? "", r.status, r.checkedInAt ?? "", r.door, ...fields.filter((f) => !["f_name", "f_email", "f_phone"].includes(f.id)).map((f) => answerText(f, r.answers[f.id]))])];
   const file = def.slug.slice(0, 40);
-  const csv = () => { const t = table().map((row) => row.map((c) => { const v = String(c ?? ""); return /^[=+\-@]/.test(v) ? `'${v}` : v; }).map((c) => `"${c.replace(/"/g, '""')}"`).join(",")).join("\r\n"); dl(new Blob(["﻿" + t], { type: "text/csv" }), `${file}.csv`); };
+  const csv = () => { const t = table().map((row) => row.map((c) => { const v = String(c ?? ""); return /^[=+\-@\t\r]/.test(v) ? `'${v}` : v; }).map((c) => `"${c.replace(/"/g, '""')}"`).join(",")).join("\r\n"); dl(new Blob(["﻿" + t], { type: "text/csv" }), `${file}.csv`); };
   const xlsx = async () => {
     const { Workbook } = await import("exceljs");
     const wb = new Workbook(); const ws = wb.addWorksheet("Responses");
     const t = table();
     ws.addRow(t[0]).font = { bold: true };
-    t.slice(1).forEach((row) => ws.addRow(row.map((c) => (typeof c === "string" && /^[=+\-@]/.test(c) ? `'${c}` : c))));
+    t.slice(1).forEach((row) => ws.addRow(row.map((c) => (typeof c === "string" && /^[=+\-@\t\r]/.test(c) ? `'${c}` : c))));
     ws.columns.forEach((c) => { c.width = 18; });
     ws.views = [{ state: "frozen", ySplit: 1 }];
     ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: t[0].length } };

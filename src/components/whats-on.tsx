@@ -1,5 +1,6 @@
 "use client";
 
+import { safeHref } from "@/lib/safe-url";
 import { createPortal } from "react-dom";
 
 import Image from "next/image";
@@ -144,7 +145,7 @@ export function WhatsOnRail() {
             <div key={a.id} className="mb-5 rounded-xl bg-accent/15 p-4 text-sm">
               <p className="font-semibold text-brand-dark">{a.title}</p>
               <p className="mt-1 text-slate-700">{a.body}</p>
-              {a.ctaHref && <Link href={a.ctaHref === "/apply" ? "/incubation#apply" : a.ctaHref} onClick={() => setOpen(false)} className="mt-2 inline-block font-semibold text-brand underline">{a.ctaLabel || "Learn more"}</Link>}
+              {a.ctaHref && <Link href={a.ctaHref === "/apply" ? "/incubation#apply" : safeHref(a.ctaHref) ?? "#"} onClick={() => setOpen(false)} className="mt-2 inline-block font-semibold text-brand underline">{a.ctaLabel || "Learn more"}</Link>}
             </div>
           ))}
           <ul className="grid gap-3">

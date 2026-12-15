@@ -213,3 +213,17 @@ label:has(input[type="file"]) {
 
 /* Focus areas: red pulse travels down each timeline line. */
 @keyframes focus-drop { from { transform: translateY(-100%); } to { transform: translateY(200%); } }
+
+/* Impact section: animated SRIIF logo */
+.logo-glow { background: radial-gradient(circle, rgba(27,96,177,.55), rgba(192,32,42,.18) 55%, transparent 70%); filter: blur(28px); animation: logo-glow 6s ease-in-out infinite; }
+.logo-ring { animation: logo-in 1.4s cubic-bezier(.2,.8,.2,1) both, logo-spin 90s linear 1.4s infinite; }
+.logo-core { animation: logo-pop .9s .5s cubic-bezier(.2,.9,.3,1.3) both, logo-breathe 5s ease-in-out 1.4s infinite; }
+.logo-orbit { border-radius: 9999px; animation: logo-spin linear infinite; }
+.logo-orbit-rev { animation-direction: reverse; }
+.logo-dot { position: absolute; left: 50%; top: 0; width: .65rem; height: .65rem; border-radius: 9999px; transform: translate(-50%, -50%); box-shadow: 0 0 12px currentColor, 0 0 18px rgba(255,255,255,.35); }
+@keyframes logo-spin { to { transform: rotate(360deg); } }
+@keyframes logo-in { from { opacity: 0; transform: rotate(-120deg) scale(.6); } to { opacity: 1; transform: rotate(0) scale(1); } }
+@keyframes logo-pop { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: scale(1); } }
+@keyframes logo-breathe { 50% { transform: scale(1.045); } }
+@keyframes logo-glow { 50% { opacity: .65; transform: scale(1.08); } }
+@media (prefers-reduced-motion: reduce) { .logo-ring, .logo-core, .logo-orbit, .logo-glow { animation: none; } }

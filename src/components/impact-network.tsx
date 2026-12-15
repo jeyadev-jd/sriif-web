@@ -12,7 +12,7 @@ import { useStore } from "@/lib/store";
 /** Card icons, in card order (left column top→bottom, then right column). */
 const ICONS = [Users, IndianRupee, Rocket, Venus, FileBadge, Lightbulb, Award, CalendarDays];
 
-/** Ecosystem impact: SRIIF logo in rings with KPI cards around it. Numbers count up on scroll. */
+/** Ecosystem impact: animated SRIIF logo with KPI cards around it. Numbers count up on scroll. */
 
 export function ImpactNetwork() {
   const kpis = useKpis();
@@ -38,14 +38,20 @@ export function ImpactNetwork() {
         </div>
 
         <div className="mt-12 grid items-center gap-8 lg:grid-cols-[1fr_minmax(0,460px)_1fr]">
-          {/* Centre: SRIIF logo in soft rings (centre column on desktop, top on phones) */}
-          <div className="relative mx-auto grid aspect-square w-full max-w-[360px] place-items-center lg:order-2 lg:max-w-none">
-            <div className="absolute inset-[22%] rounded-full bg-brand/40 blur-3xl" aria-hidden />
-            {[0, 12, 24, 36].map((inset, i) => (
-              <span key={inset} className="absolute rounded-full border border-white/10" style={{ inset: `${inset}%`, borderColor: i === 3 ? "rgba(192,32,42,.45)" : undefined }} aria-hidden />
-            ))}
-            <div className="relative grid size-[34%] place-items-center rounded-full bg-white shadow-2xl shadow-brand/40 ring-4 ring-white/10">
-              <Image src={asset("/img/logo-c.png")} alt="SRIIF" width={160} height={160} className="h-[86%] w-[86%] rounded-full object-cover" />
+          {/* Centre: animated SRIIF logo. The puzzle ring turns slowly; the SRIIF badge stays upright and readable. */}
+          <div className="logo-stage relative mx-auto grid aspect-square w-full max-w-[380px] place-items-center lg:order-2 lg:max-w-none" aria-hidden>
+            <div className="logo-glow absolute inset-[16%] rounded-full" />
+            <span className="absolute inset-[2%] rounded-full border border-dashed border-white/10" />
+            <span className="absolute inset-[9%] rounded-full border border-white/[0.07]" />
+            {/* Orbiting dots: each track turns at its own speed */}
+            <span className="logo-orbit absolute inset-[2%] [animation-duration:26s]"><i className="logo-dot bg-accent" /></span>
+            <span className="logo-orbit absolute inset-[2%] [animation-delay:-13s] [animation-duration:26s]"><i className="logo-dot bg-[#3d7fd6]" /></span>
+            <span className="logo-orbit logo-orbit-rev absolute inset-[9%] [animation-duration:18s]"><i className="logo-dot size-2 bg-white/80" /></span>
+            <div className="relative aspect-square w-[72%]">
+              <Image src={asset("/img/logo-ring.png")} alt="" fill sizes="(min-width:1024px) 330px, 72vw" className="logo-ring object-contain drop-shadow-[0_10px_40px_rgba(27,96,177,.45)]" />
+              <div className="logo-core absolute inset-[27.4%]">
+                <Image src={asset("/img/logo-core.png")} alt="" fill sizes="160px" className="rounded-full object-contain" />
+              </div>
             </div>
           </div>
           {[items.slice(0, 4), items.slice(4)].map((col, c) => (

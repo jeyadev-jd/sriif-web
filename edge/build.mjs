@@ -9,6 +9,6 @@ await build({
   alias: { "next/headers": "./edge/next-headers-shim.ts", "server-only": "./edge/empty.ts", "@": "./src" },
   external: [...builtinModules, ...builtinModules.map((m) => `node:${m}`), "pg-native", "cloudflare:sockets"],
   define: { "process.env.NODE_ENV": '"production"', "process.env.NEXT_RUNTIME": '"edge"' },
-  banner: { js: 'import{createRequire as __cr}from"node:module";import __proc from"node:process";import{Buffer as __Buf}from"node:buffer";globalThis.global??=globalThis;globalThis.process??=__proc;if(globalThis.process.pid==null)try{Object.defineProperty(globalThis.process,"pid",{value:1})}catch{};globalThis.Buffer??=__Buf;const require=__cr(import.meta.url);' },
+  banner: { js: 'import{createRequire as __cr}from"node:module";import __proc from"node:process";import{Buffer as __Buf}from"node:buffer";globalThis.global??=globalThis;globalThis.setImmediate??=((f,...a)=>setTimeout(f,0,...a));globalThis.clearImmediate??=((t)=>clearTimeout(t));globalThis.process??=__proc;if(globalThis.process.pid==null)try{Object.defineProperty(globalThis.process,"pid",{value:1})}catch{};globalThis.Buffer??=__Buf;const require=__cr(import.meta.url);' },
   logLevel: "warning",
 });

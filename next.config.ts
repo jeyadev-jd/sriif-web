@@ -36,7 +36,8 @@ const nextConfig: NextConfig = {
   outputFileTracingExcludes: { "*": ["node_modules/prisma/**", "node_modules/@prisma/dev/**", "node_modules/@electric-sql/**", "node_modules/@prisma/client/runtime/*.wasm*", "node_modules/@prisma/client/runtime/query_compiler_*"] },
   // API routes are named route.api.ts so the static GitHub Pages export (no server) leaves them out.
   pageExtensions: pages ? ["tsx", "ts"] : ["api.ts", "tsx", "ts"],
-  env: { NEXT_PUBLIC_BASE_PATH: basePath },
+  // GitHub Pages is a public preview with no server: portal login is disabled there (NEXT_PUBLIC_PREVIEW).
+  env: { NEXT_PUBLIC_BASE_PATH: basePath, NEXT_PUBLIC_PREVIEW: process.env.GITHUB_PAGES === "1" ? "1" : "" },
   turbopack: {
     rules: {
       "*.css": {

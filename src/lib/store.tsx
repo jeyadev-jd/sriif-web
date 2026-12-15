@@ -16,6 +16,9 @@ const SESSION = "sriif-session-v1";
 /** NEXT_PUBLIC_API=1: data comes from the Postgres-backed API instead of browser storage. */
 export const API = process.env.NEXT_PUBLIC_API === "1";
 const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+/** Public preview (GitHub Pages): no server, so nobody can sign in and portal pages stay closed. */
+export const PREVIEW = process.env.NEXT_PUBLIC_PREVIEW === "1";
+export const LIVE_LOGIN = "https://sriif-portal.pages.dev/login/";
 
 type State = {
   ready: boolean;
@@ -50,7 +53,8 @@ function load() {
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) db = withDefaults(JSON.parse(raw) as Partial<DB>);
-    userId = localStorage.getItem(SESSION);
+    userId = PREVIEW ? null : localStorage.getItem(SESSION);
+    if (PREVIEW) localStorage.removeItem(SESSION);
   } catch {
     /* corrupted storage: keep seed */
   }
@@ -141,7 +145,8 @@ async function signIn(email: string, password: string, code?: string): Promise<U
     await refresh();
     return state.db.users.find((u) => u.id === state.userId) ?? "Login failed.";
   }
-  // Static preview build without a server: there are no passwords, accounts are picked by email.
+  if (PREVIEW) return `Portal login is only available on the live site: ${LIVE_LOGIN}`;
+  // Local build without a server (development): there are no passwords, accounts are picked by email.
   return login(email) ?? "This email is not registered.";
 }
 
@@ -152,6 +157,7 @@ async function forgotPassword(email: string): Promise<string> {
 }
 
 function login(email: string) {
+  if (PREVIEW) return null;
   const u = state.db.users.find((x) => x.email.toLowerCase() === email.trim().toLowerCase() && x.active && x.role !== "mentor") ?? null;
   if (u) {
     localStorage.setItem(SESSION, u.id);

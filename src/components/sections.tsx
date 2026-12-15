@@ -1,5 +1,6 @@
 "use client";
 
+import { safeHref } from "@/lib/safe-url";
 import { ArrowRight, BadgeCheck, ExternalLink, Building2, CheckCircle2, FlaskConical, Handshake, Lightbulb, Rocket, UserRoundCheck, XCircle , Users, IndianRupee, TrendingUp, GraduationCap, ShieldCheck, Send, Search, Presentation, UserPlus, Hammer } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -374,7 +375,7 @@ export function StartupsBlock({ limit }: { limit?: number }) {
   const [q, setQ] = useState("");
   const list = shown.filter((s) => (f === "All" || s.sector === f) && s.name.toLowerCase().includes(q.toLowerCase()));
   const Card = ({ s }: { s: Showcase }) => (
-    <a href={s.website || undefined} target="_blank" rel="noopener noreferrer" className="group flex h-full gap-4 rounded-xl border border-slate-200 bg-white p-4 transition-colors hover:border-brand">
+    <a href={safeHref(s.website)} target="_blank" rel="noopener noreferrer" className="group flex h-full gap-4 rounded-xl border border-slate-200 bg-white p-4 transition-colors hover:border-brand">
       <Logo s={s} />
       <span className="min-w-0">
         <span className="flex items-center gap-1 font-semibold text-brand-dark group-hover:text-brand">{s.name}{s.website && <ExternalLink size={14} aria-hidden />}</span>
@@ -394,7 +395,7 @@ export function StartupsBlock({ limit }: { limit?: number }) {
           <ul className="marquee-track flex w-max items-stretch gap-5 py-2 group-hover:[animation-play-state:paused] group-focus-within:[animation-play-state:paused]" style={{ animationDuration: `${Math.max(20, shown.length * 6)}s` }}>
             {loop.map((s, k) => (
               <li key={s.id + k} className="w-72 shrink-0" aria-hidden={k >= shown.length}>
-                <a href={s.website || undefined} target="_blank" rel="noopener noreferrer" tabIndex={k >= shown.length ? -1 : undefined} className="group flex h-full flex-col rounded-3xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:border-violet hover:shadow-xl">
+                <a href={safeHref(s.website)} target="_blank" rel="noopener noreferrer" tabIndex={k >= shown.length ? -1 : undefined} className="group flex h-full flex-col rounded-3xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:border-violet hover:shadow-xl">
                   <Logo s={s} />
                   <span className="mt-5 flex items-center gap-1 text-lg font-semibold leading-snug text-brand-dark group-hover:text-violet">{s.name}{s.website && <ExternalLink size={14} aria-hidden />}</span>
                   <span className="mt-2 line-clamp-3 text-sm text-slate-600">{s.desc}</span>
@@ -500,7 +501,7 @@ export function TrustStrip() {
         <ul className="marquee-track flex w-max items-center gap-6 py-4 group-hover:[animation-play-state:paused]" style={{ animationDuration: "40s" }}>
           {loop.map((x, k) => (
             <li key={x.name + k} aria-hidden={k >= BACKERS.length}>
-              <a href={x.url} target="_blank" rel="noopener noreferrer" tabIndex={k >= BACKERS.length ? -1 : 0} aria-label={`${x.name} (opens in new tab)`}
+              <a href={safeHref(x.url)} target="_blank" rel="noopener noreferrer" tabIndex={k >= BACKERS.length ? -1 : 0} aria-label={`${x.name} (opens in new tab)`}
                 className="relative flex h-28 w-64 flex-col items-center justify-center gap-2 rounded-3xl bg-white/80 px-6 shadow-[0_10px_30px_-12px_rgb(124_92_255/0.35)] ring-1 ring-white backdrop-blur transition duration-500 hover:-translate-y-2 hover:rotate-[-1deg] hover:shadow-[0_20px_40px_-12px_rgb(124_92_255/0.55)]">
                 <span className="flex h-14 items-center gap-2">
                   <Image src={asset(`/img/logos/${x.logo}`)} alt="" width={x.w} height={x.h} style={{ width: x.w, height: x.h }} className="object-contain" />

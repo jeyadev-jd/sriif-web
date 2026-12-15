@@ -4,7 +4,7 @@ export type Cell = string | number | boolean | null | undefined;
 const esc = (v: Cell) => {
   const s = v == null ? "" : String(v);
   // Quote when needed; prefix formula-looking text so spreadsheets don't execute it.
-  const safe = /^[=+\-@]/.test(s) && !/^-?\d/.test(s) ? `'${s}` : s;
+  const safe = (/^[=+\-@\t\r]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s)) ? `'${s}` : s;
   return /[",\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 };
 

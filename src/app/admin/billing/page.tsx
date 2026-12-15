@@ -12,8 +12,9 @@ import { downloadCsv } from "@/lib/export";
 import { fyOf, GST_RATES, isInter, nextInvoiceNo, placeOfSupply, STATES, stateLabel, validGstin } from "@/lib/gst";
 import { fmtDate, inr, invoiceTotals, totalsFor, nowStamp, today, uid, useStore } from "@/lib/store";
 import { seatRate, slotHours, spacesOf } from "@/lib/facilities";
-import type { Cms, Billing as BillingCfg, Invoice, InvoiceLine, Startup, User } from "@/lib/types";
+import type { Cms, Billing as BillingCfg, Invoice, InvoiceLine, Startup } from "@/lib/types";
 import { docNo, firstBillableMonth, missingDues, monthLabel, paidSoFar, pendingReminders, raiseDues, sendReminders, settings, statusOf } from "@/lib/billing";
+import { gatewayUrlOk } from "@/lib/billing";
 
 const TABS = ["Dues tracker", "Invoices", "Charges", "Custom invoice", "Billing run", "Payments", "Settings"] as const;
 
@@ -319,7 +320,7 @@ function BillingSettings({ isAdmin }: { isAdmin: boolean }) {
   const panErr = f.pan && !/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(f.pan.toUpperCase()) ? "Enter a valid 10-character PAN." : gstin && f.pan && gstin.slice(2, 12) !== f.pan.toUpperCase() ? "PAN does not match characters 3–12 of the GSTIN." : "";
   const prefixErr = !/^[A-Z0-9]{1,8}$/i.test(f.prefix) ? "Use 1–8 letters or digits (invoice numbers must stay within 16 characters)." : "";
   const gw = f.gateway ?? { provider: "None" as const, url: "", key: "" };
-  const gwErr = gw.provider === "YouPI" && !/^https:\/\/[\w.-]+(:\d+)?\/?$/.test(gw.url) ? "Enter the gateway's https address, e.g. https://pay.sriif.in" : gw.provider === "YouPI" && !/^[\w-]{8,128}$/.test(gw.key) ? "Enter the merchant public key from the gateway admin panel." : "";
+  const gwErr = gw.provider === "YouPI" && !gatewayUrlOk(gw.url.replace(/\/$/, "")) ? "Enter the gateway's https address, e.g. https://pay.sriif.in (http://localhost:6100 works while testing)" : gw.provider === "YouPI" && !/^[\w-]{8,128}$/.test(gw.key) ? "Enter the merchant public key from the gateway admin panel." : "";
   const save = (e: React.FormEvent) => {
     e.preventDefault();
     if (gstErr || panErr || prefixErr || gwErr) return;
@@ -353,14 +354,19 @@ function BillingSettings({ isAdmin }: { isAdmin: boolean }) {
             </Field>
           ))}
         </div>
-        <h3 className="font-semibold text-brand-dark">Online payment</h3>
         <div className="grid gap-3 sm:grid-cols-2">
+          <details className="rounded-xl border border-slate-200 p-3 sm:col-span-2" open={gw.provider !== "None"}>
+            <summary className="cursor-pointer text-sm font-semibold text-slate-700">Online payment gateway <span className="font-normal text-slate-500">· advanced, not needed: payments already work by UPI and bank transfer</span></summary>
+            <p className="mt-2 text-xs text-slate-500">Only fill this if SRIIF sets up its own YouPI payment server. Without it, leave Gateway as None.</p>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <Field label="Gateway" hint="Without a gateway, startups pay by UPI QR or bank transfer and enter the UTR"><select className="field" value={gw.provider} onChange={(e) => set({ gateway: { ...gw, provider: e.target.value as "None" | "YouPI" } })}><option value="None">None (UPI QR + UTR)</option><option value="YouPI">YOUPI PG (self-hosted UPI gateway)</option></select></Field>
           {gw.provider === "YouPI" && <>
-            <Field label="Gateway address" error={gwErr && gwErr.startsWith("Enter the gateway") ? gwErr : undefined}><input className="field" placeholder="https://pay.sriif.in" value={gw.url} onChange={(e) => set({ gateway: { ...gw, url: e.target.value.trim() } })} /></Field>
-            <Field label="Merchant public key" hint="Public key only. The webhook secret is set on the server (YOUPI_WEBHOOK_SECRET), never here." error={gwErr && gwErr.startsWith("Enter the merchant") ? gwErr : undefined}><input className="field" value={gw.key} onChange={(e) => set({ gateway: { ...gw, key: e.target.value.trim() } })} /></Field>
+            <Field label="Gateway API address" hint="YouPI payment API, e.g. https://pay-api.sriif.in. For a test on this computer: http://localhost:6100" error={gwErr && gwErr.startsWith("Enter the gateway") ? gwErr : undefined}><input className="field" placeholder="https://pay.sriif.in" value={gw.url} onChange={(e) => set({ gateway: { ...gw, url: e.target.value.trim() } })} /></Field>
+            <Field label="Merchant ID (public key)" hint="Public merchant ID from YouPI. The webhook secret is set on the server (YOUPI_WEBHOOK_SECRET), never here." error={gwErr && gwErr.startsWith("Enter the merchant") ? gwErr : undefined}><input className="field" value={gw.key} onChange={(e) => set({ gateway: { ...gw, key: e.target.value.trim() } })} /></Field>
             <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900 sm:col-span-2">YOUPI PG describes itself as experimental. A payment is marked paid only when the gateway reports it <b>reconciled</b> against the bank statement; bank alerts show as “Verifying”. Webhook URL for the gateway: <code>{typeof window !== "undefined" ? window.location.origin : ""}/api/payments/youpi</code></p>
           </>}
+            </div>
+          </details>
           <Field label="Payment terms (printed on invoice)" className="sm:col-span-2"><input className="field" value={f.terms} onChange={(e) => set({ terms: e.target.value })} /></Field>
         </div>
         <h3 className="font-semibold text-brand-dark">Bank details for payment</h3>
@@ -384,30 +390,13 @@ function BillingSettings({ isAdmin }: { isAdmin: boolean }) {
 
 /** Admin only: logins for accounts staff. They see billing only (no pitch, documents, cap table or bank details of startups). */
 function AccountantLogins() {
-  const { db, update } = useStore();
+  const { db } = useStore();
   const staff = db.users.filter((u) => u.role === "accountant");
-  const [f, setF] = useState({ name: "", email: "", phone: "" });
-  const [err, setErr] = useState("");
-  const add = (e: React.FormEvent) => {
-    e.preventDefault();
-    const email = f.email.trim().toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setErr("Enter a valid email.");
-    if (db.users.some((u) => u.email.toLowerCase() === email)) return setErr("This email already has a login.");
-    update((d) => { d.users.push({ id: uid(), name: f.name.trim(), email, phone: f.phone.trim(), role: "accountant", designation: "Accounts", active: true } as User); }, `Created accounts login for ${f.name.trim()}`);
-    setF({ name: "", email: "", phone: "" }); setErr("");
-  };
   return (
     <div className="mt-8 border-t border-slate-100 pt-6">
       <h3 className="font-semibold text-brand-dark">Accounts logins</h3>
-      <p className="mb-3 text-sm text-slate-600">Accounts staff log in with email OTP and see only Billing &amp; dues: invoices, payments, reminders and these settings.</p>
-      <Table head={["Name", "Email", "Status", ""]} rows={staff.map((u) => [u.name, u.email, <Badge key="s">{u.active ? "Active" : "Disabled"}</Badge>,
-        <Button key="a" size="sm" variant="outline" onClick={() => update((d) => { d.users.find((x) => x.id === u.id)!.active = !u.active; }, `${u.active ? "Disabled" : "Enabled"} accounts login ${u.email}`)}>{u.active ? "Disable" : "Enable"}</Button>])} empty="No accounts logins yet." />
-      <form className="mt-3 grid gap-3 sm:grid-cols-4" onSubmit={add}>
-        <Field label="Name"><input className="field" required maxLength={80} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
-        <Field label="Email" error={err}><input className="field" type="email" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
-        <Field label="Mobile"><input className="field" type="tel" maxLength={15} value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></Field>
-        <div className="flex items-end"><Button type="submit" className="min-h-11">Add login</Button></div>
-      </form>
+      <p className="mb-3 text-sm text-slate-600">Accounts staff log in with email and password and see only Billing &amp; dues. Invite, deactivate or reset them in <Link href="/admin/users" className="font-semibold text-brand underline">Users &amp; access</Link>.</p>
+      <Table head={["Name", "Email", "Status"]} rows={staff.map((u) => [u.name, u.email, <Badge key="s">{u.active ? "Active" : "Disabled"}</Badge>])} />
     </div>
   );
 }

@@ -1,10 +1,11 @@
 import "server-only";
+import { cleanAward, cleanFunding, cleanReport, cleanStartupLinks } from "./clean";
 import { applyAuthorEdit, channelsOf, cleanExtra, hideAnonymous, mergeOwn } from "@/lib/chat";
 // Access rules. The browser sends {base, next}: the state it last received and the state after its
 // edits. Only the entities that changed between the two are considered, each is checked against the
 // user's role, and the allowed changes are applied to the current database state.
 import { cleanCustom } from "@/lib/custom";
-import type { Booking, DB, DocFile, FundingEntry, Invoice, Message, ProgressReport, Startup, Ticket, User } from "@/lib/types";
+import type { Award, Booking, DB, DocFile, FundingEntry, Invoice, Message, ProgressReport, Startup, Ticket, User } from "@/lib/types";
 import { CHILDREN, type ChildKey } from "./data";
 
 type Obj = Record<string, unknown>;
@@ -93,7 +94,7 @@ const FREE_CHILDREN = new Set<ChildKey>(["docs", "funding", "awards", "reports"]
 /** owned: ids of stored files that belong to the user's startup (checked before attaching). */
 export function apply(cur: DB, base: DB, next: DB, user: User | null, now: string, owned: Set<string> = new Set()): DB {
   const out = clone(cur);
-  if (user?.role === "admin") return applyAdmin(out, base, next, now);
+  if (user?.role === "admin") { const res = applyAdmin(out, base, next, now); res.startups.forEach(cleanStartupLinks); return res; }
   if (user?.role === "accountant") return applyAccountant(out, base, next, user, now);
   if (!user) {
     // Visitors may only send website forms (Contact Us / Join Us).
@@ -108,7 +109,9 @@ export function apply(cur: DB, base: DB, next: DB, user: User | null, now: strin
     }
     return out;
   }
-  return applyStartup(out, base, next, user, now, owned);
+  const res = applyStartup(out, base, next, user, now, owned);
+  res.startups.filter((x) => x.id === user.startupId).forEach(cleanStartupLinks);
+  return res;
 }
 
 const str = (v: unknown, max: number) => String(v ?? "").slice(0, max);
@@ -269,14 +272,19 @@ function applyStartup(out: DB, base: DB, next: DB, user: User, now: string, owne
         continue;
       }
       if (k === "funding") {
-        for (const x of d.added as FundingEntry[]) if (!tgt.funding.some((y) => y.id === x.id)) tgt.funding.push({ ...x, proofId: ownFile(x.proofId, owned) });
+        for (const x of d.added as FundingEntry[]) if (!tgt.funding.some((y) => y.id === x.id)) tgt.funding.push(cleanFunding(x, ownFile(x.proofId, owned)));
         // Edits keep the proof file already on record; removals apply.
-        tgt.funding = tgt.funding.filter((y) => !d.removed.includes(y.id)).map((y) => { const c = d.changed.find((z) => z.after.id === y.id); return c ? { ...(c.after as FundingEntry), proofId: y.proofId } : y; });
+        tgt.funding = tgt.funding.filter((y) => !d.removed.includes(y.id)).map((y) => { const c = d.changed.find((z) => z.after.id === y.id); return c ? cleanFunding(c.after as FundingEntry, y.proofId) : y; });
         continue;
       }
       if (k === "reports") {
-        const clean = (x: ProgressReport, prev?: ProgressReport) => ({ ...x, custom: cleanCustom(out.cms, "Quarterly report", x.custom, prev?.custom, true, (id) => ownFile(id, owned)) });
+        const clean = (x: ProgressReport, prev?: ProgressReport) => ({ ...cleanReport(x), custom: cleanCustom(out.cms, "Quarterly report", x.custom, prev?.custom, true, (id) => ownFile(id, owned)) });
         tgt.reports = applyList(tgt.reports, { ...d, added: (d.added as ProgressReport[]).map((x) => clean(x)), changed: (d.changed as { before: ProgressReport; after: ProgressReport }[]).map((c) => ({ ...c, after: clean(c.after, tgt.reports.find((y) => y.id === c.after.id)) })) });
+        continue;
+      }
+      if (k === "awards") {
+        const ca = (x: Award) => cleanAward(x);
+        tgt.awards = applyList(tgt.awards, { ...d, added: (d.added as Award[]).map(ca), changed: (d.changed as { before: Award; after: Award }[]).map((c) => ({ ...c, after: ca(c.after) })) });
         continue;
       }
       if (FREE_CHILDREN.has(k)) { (t[k] as unknown) = applyList(tgt[k] as { id: string }[], d); continue; }

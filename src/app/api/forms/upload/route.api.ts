@@ -1,7 +1,6 @@
+import { putFile } from "@/server/storage";
 // File answers on forms (also for visitors without an account): PDF/JPG/PNG up to 5 MB, tied to the form.
 import { randomUUID } from "node:crypto";
-import { mkdir, writeFile } from "node:fs/promises";
-import path from "node:path";
 import { currentUser } from "@/server/auth";
 import { canOpen, getFormBySlug } from "@/server/forms";
 import { prisma } from "@/server/prisma";
@@ -26,8 +25,7 @@ export async function POST(req: Request) {
   const buf = Buffer.from(await file.arrayBuffer());
   if (!kind.magic.every((b, i) => buf[i] === b)) return Response.json({ error: "The file content does not match its type." }, { status: 415 });
   const id = randomUUID(), name = file.name.replace(/[\r\n"\\/]/g, "_").slice(0, 200);
-  await mkdir(FILES_DIR(), { recursive: true });
-  await writeFile(path.join(FILES_DIR(), id), buf);
+  await putFile(req, `files/${id}`, buf);
   // Owned by SRIIF (admins only can open it); `by` ties it to the form so it can't be attached elsewhere.
   await prisma.storedFile.create({ data: { id, startupId: null, name, mime: kind.mime, size: file.size, by: `form:${def.id}` } });
   return Response.json({ fileId: id, name });

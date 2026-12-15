@@ -1,0 +1,8 @@
+{
+  // Cloudflare Pages (free): static site in ./out plus functions/api proxy to the Supabase Edge Function.
+  // Pages -> sriif-portal -> Settings -> Variables: API_ORIGIN (plain), PROXY_SECRET (secret).
+  "name": "sriif-portal",
+  "pages_build_output_dir": "out",
+  "compatibility_date": "2026-11-01",
+  "vars": { "API_ORIGIN": "https://qchdvaasdxmrvspaqfrx.supabase.co/functions/v1/api" }
+}

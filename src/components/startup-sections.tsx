@@ -1,5 +1,6 @@
 "use client";
 
+import { safeHref } from "@/lib/safe-url";
 import { Check, FileText, Plus } from "lucide-react";
 
 // The eight sections of the "startup login" sheet. Each one is used by:
@@ -450,7 +451,7 @@ export function AwardsSection({ s, mode }: P) {
       {kinds.map((k) => (
         <Card key={k} title={labels[k]}>
           <Table head={["Title", "Organiser", "Year", "Category", "Link", ""]} rows={s.awards.filter((a) => a.kind === k).map((a) => [
-            a.title, a.org, a.year, a.category, a.link ? <a key="l" className="text-brand underline" href={a.link} target="_blank" rel="noreferrer">Open</a> : "—",
+            a.title, a.org, a.year, a.category, a.link ? <a key="l" className="text-brand underline" href={safeHref(a.link)} target="_blank" rel="noreferrer">Open</a> : "—",
             mode !== "mentor" ? <button key="d" className="inline-flex min-h-10 items-center px-2 text-xs font-semibold text-red-600" onClick={() => { if (confirm(`Delete award ${a.title}?`)) edit((x) => { x.awards = x.awards.filter((y) => y.id !== a.id); }); }}>Delete</button> : null,
           ])} />
         </Card>

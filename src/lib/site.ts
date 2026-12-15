@@ -17,7 +17,6 @@ export const brand = {
   phone: "+91 9344841820",
   address:
     "SRIIF, Dental Basement, Sri Ramachandra Institute of Higher Education and Research, Porur, Chennai – 600116",
-  demoOtp: "123456",
 };
 
 // External links from the Excel sheet.

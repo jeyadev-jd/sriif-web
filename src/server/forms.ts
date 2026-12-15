@@ -49,7 +49,14 @@ const toDef = (row: { id: string; data: unknown; views: number; starts: number }
     ...d, short: d.short || row.id.replace(/-/g, "").slice(0, 7), views: row.views, starts: row.starts,
   } as FormDef;
 };
-export const getFormByShort = async (code: string) => (await listForms()).find((f) => f.short === code) ?? null;
+/** Short-link lookup with one indexed-size query: the stored code, or (older forms) the id-derived code. */
+export async function getFormByShort(code: string) {
+  const hit = await prisma.form.findFirst({ where: { data: { path: ["short"], equals: code } } });
+  if (hit) return toDef(hit);
+  if (!/^[0-9a-f]{7}$/.test(code)) return null;
+  const legacy = await prisma.form.findMany({ where: { id: { startsWith: code.slice(0, 7) } }, take: 5 });
+  return legacy.map(toDef).find((f) => f.short === code) ?? null;
+}
 /** Change one form's server-owned fields (sent log, clicks) without racing other writes. */
 export async function patchForm(id: string, fn: (d: FormDef) => void) {
   const d = await getForm(id);
@@ -69,6 +76,13 @@ export async function saveForm(def: FormDef) {
 export const deleteForm = (id: string) => prisma.$transaction([prisma.registration.deleteMany({ where: { formId: id } }), prisma.form.delete({ where: { id } })]);
 export const bump = (id: string, k: "views" | "starts") => prisma.form.update({ where: { id }, data: { [k]: { increment: 1 } } }).catch(() => null);
 
+/** Registrations of many forms in one query, grouped by form id (avoids one query per form). */
+export async function regsByForm(formIds: string[]) {
+  const m = new Map<string, Registration[]>(formIds.map((id) => [id, []]));
+  if (!formIds.length) return m;
+  for (const r of await prisma.registration.findMany({ where: { formId: { in: formIds } }, orderBy: { at: "asc" }, select: { formId: true, data: true } })) m.get(r.formId)?.push(r.data as unknown as Registration);
+  return m;
+}
 export const listRegs = async (formId: string) => (await prisma.registration.findMany({ where: { formId }, orderBy: { at: "asc" } })).map((r) => r.data as unknown as Registration);
 export async function saveReg(r: Registration) {
   const row = { formId: r.formId, email: r.email.toLowerCase(), status: r.status, code: r.code, data: r as unknown as object, at: r.at };

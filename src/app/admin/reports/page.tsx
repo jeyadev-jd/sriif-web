@@ -1,5 +1,6 @@
 "use client";
 
+import { toCsv } from "@/lib/export";
 import Link from "next/link";
 import { Card, PageTitle, Stat, Table } from "@/components/ui";
 import { inr, useStore } from "@/lib/store";
@@ -34,7 +35,7 @@ export default function Reports() {
       const r = s.reports.at(-1);
       rows.push([s.name, s.program, s.cohort, s.status, s.stage, String(s.trl), String(s.funding.filter((x) => x.currency === "INR").reduce((a, x) => a + x.amount, 0)), String(r?.users ?? 0), String(r?.revenue ?? 0), String(s.docs.filter((d) => d.type.startsWith("IP")).length), String(s.awards.length)]);
     }
-    const csv = rows.map((r) => r.map((c) => `"${c.replace(/"/g, '""')}"`).join(",")).join("\n");
+    const csv = toCsv(rows[0], rows.slice(1)); // shared escaping blocks spreadsheet formula injection
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
     a.download = `sriif-impact-${new Date().toISOString().slice(0, 10)}.csv`;

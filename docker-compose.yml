@@ -44,7 +44,6 @@ services:
       SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET in .env}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       # Local testing only: there is no email service yet, so codes are fixed. Never set this in production.
-      DEV_OTP: ${DEV_OTP:-}
       UPLOAD_DIR: /app/uploads
     volumes:
       - uploads:/app/uploads

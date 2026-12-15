@@ -109,11 +109,18 @@ export function upiUri(b: Billing, amount: number, note: string, tr: string) {
 }
 
 /** Gateway order id for an invoice: stable, so a retried checkout reuses the same order and amount. */
-export const orderIdFor = (sid: string, iid: string) => `SRIIF.${sid}.${iid}`;
+export const orderIdFor = (sid: string, iid: string, paise?: number) => `SRIIF.${sid}.${iid}${paise ? `.${paise}` : ""}`;
+/** Order id → startup and invoice. An optional last part (amount in paise) lets a changed balance start a fresh gateway order. */
 export function parseOrderId(id: string) {
-  const m = /^SRIIF\.([\w-]{1,40})\.([\w-]{1,40})$/.exec(id);
+  const m = /^SRIIF\.([\w-]{1,40})\.([\w-]{1,40})(?:\.(\d{1,12}))?$/.exec(id);
   return m ? { sid: m[1], iid: m[2] } : null;
 }
+
+/** Gateway address rules: https anywhere; plain http only to this computer while developing. */
+export const gatewayUrlOk = (u: string, dev = process.env.NODE_ENV !== "production") =>
+  /^https:\/\/[\w.-]+(:\d+)?$/.test(u) || (dev && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(u));
+/** Online payment is on only when SRIIF saved a gateway address and merchant key. */
+export const gatewayOn = (b: Billing) => b.gateway?.provider === "YouPI" && gatewayUrlOk(b.gateway.url) && /^[\w-]{8,128}$/.test(b.gateway.key);
 
 /** Autopay applies to an item if the startup set it up, SRIIF activated it, and the amount is within the startup's limit. */
 export const autopayCovers = (s: Startup, amount: number) => !!s.autopay?.on && s.autopay.status === "Active" && amount <= s.autopay.max;

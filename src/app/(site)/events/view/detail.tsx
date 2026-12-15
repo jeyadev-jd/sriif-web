@@ -1,5 +1,6 @@
 "use client";
 
+import { safeHref } from "@/lib/safe-url";
 import { ArrowLeft, CalendarDays, Clock, Download, MapPin } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -36,7 +37,7 @@ export function EventDetail() {
           <p className="mt-4 leading-relaxed text-slate-600">{e.details}</p>
         </div>
         <aside className="grid content-start gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          {when === "Upcoming" && e.registerUrl && <LinkButton href={e.registerUrl} external={external} variant="accent" className="min-h-12 text-base">Register</LinkButton>}
+          {when === "Upcoming" && e.registerUrl && <LinkButton href={safeHref(e.registerUrl) ?? "#"} external={external} variant="accent" className="min-h-12 text-base">Register</LinkButton>}
           {e.brochure
             ? <a href={e.brochure.data} download={e.brochure.name} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-slate-300 font-semibold text-slate-700 hover:bg-slate-50"><Download size={18} aria-hidden />Download brochure (PDF)</a>
             : <LinkButton href={`/print/brochure?id=${e.id}`} variant="outline" className="min-h-12"><Download size={18} aria-hidden />Event brochure (PDF)</LinkButton>}

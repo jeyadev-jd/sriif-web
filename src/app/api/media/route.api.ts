@@ -1,9 +1,8 @@
+import { putFile } from "@/server/storage";
 import { randomUUID } from "node:crypto";
-import { mkdir, writeFile } from "node:fs/promises";
-import path from "node:path";
 import { currentUser } from "@/server/auth";
 import { sameOriginUpload } from "@/server/session";
-import { MAX_VIDEO, UPLOAD_DIR, VIDEO_TYPES } from "@/server/uploads";
+import { MAX_VIDEO, VIDEO_TYPES } from "@/server/uploads";
 
 /** Admin uploads a hero/section video. Returns the URL it is served at. */
 export async function POST(req: Request) {
@@ -16,7 +15,6 @@ export async function POST(req: Request) {
   if (!ext) return Response.json({ error: "Video must be MP4 or WebM." }, { status: 415 });
   if (file.size > MAX_VIDEO) return Response.json({ error: "Video must be under 50 MB." }, { status: 413 });
   const name = randomUUID() + ext;
-  await mkdir(UPLOAD_DIR, { recursive: true });
-  await writeFile(path.join(UPLOAD_DIR, name), Buffer.from(await file.arrayBuffer()));
+  await putFile(req, name, Buffer.from(await file.arrayBuffer()));
   return Response.json({ url: `/api/media/${name}` });
 }

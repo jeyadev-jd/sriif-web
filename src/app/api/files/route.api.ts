@@ -1,10 +1,9 @@
+import { putFile } from "@/server/storage";
 import { randomUUID } from "node:crypto";
-import { mkdir, writeFile } from "node:fs/promises";
-import path from "node:path";
 import { currentUser } from "@/server/auth";
 import { prisma } from "@/server/prisma";
 import { sameOriginUpload } from "@/server/session";
-import { DOC_TYPES_ALLOWED, FILES_DIR, MAX_DOC } from "@/server/uploads";
+import { DOC_TYPES_ALLOWED, MAX_DOC } from "@/server/uploads";
 
 /** Upload one document. Startup users: owned by their startup. Admins: by the startupId sent, or SRIIF's own. */
 export async function POST(req: Request) {
@@ -28,8 +27,7 @@ export async function POST(req: Request) {
   } else return Response.json({ error: "Not allowed." }, { status: 403 });
   const id = randomUUID();
   const name = file.name.replace(/[\r\n"\\/]/g, "_").slice(0, 200);
-  await mkdir(FILES_DIR(), { recursive: true });
-  await writeFile(path.join(FILES_DIR(), id), buf);
+  await putFile(req, `files/${id}`, buf);
   await prisma.storedFile.create({ data: { id, startupId, name, mime: kind.mime, size: file.size, by: u.name } });
   return Response.json({ id, name, size: file.size, mime: kind.mime });
 }

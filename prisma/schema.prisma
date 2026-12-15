@@ -26,6 +26,42 @@ model User {
   @@index([startupId])
 }
 
+// Login secrets live apart from User so they are never loaded into the app's data or sent to a browser.
+model UserAuth {
+  userId            String    @id
+  passwordHash      String?
+  passwordChangedAt DateTime?
+  totpSecret        String?
+  totpEnabled       Boolean   @default(false)
+  backupCodes       Json?
+  failedLogins      Int       @default(0)
+  lockedUntil       DateTime?
+}
+
+// Server-side sessions: the cookie holds a random token; only its hash is stored. Logout deletes the row.
+model Session {
+  id        String   @id
+  userId    String
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+  ip        String   @default("")
+  userAgent String   @default("")
+
+  @@index([userId])
+}
+
+// Single-use links for invitations (set password) and password resets; only the token hash is stored.
+model AuthToken {
+  id        String    @id
+  userId    String
+  kind      String
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
 model OtpCode {
   email     String   @id
   codeHash  String

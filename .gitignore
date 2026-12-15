@@ -49,3 +49,15 @@ AGENTS.md
 # local data: uploaded files and reference photos
 /uploads
 /docs/sriher/photos
+.open-next
+.wrangler
+.dev.vars*
+.proxy-secret
+# built by npm run api:build
+supabase/functions/api/index.js
+edge/routes.gen.ts
+.proxy-secret
+.dev.vars*
+.open-next
+.wrangler
+/supabase/.temp

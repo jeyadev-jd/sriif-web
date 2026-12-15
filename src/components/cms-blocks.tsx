@@ -1,6 +1,7 @@
 "use client";
 
 // Public-site blocks whose content is managed from Admin → Website content (db.cms).
+import { safeHref } from "@/lib/safe-url";
 import { ArrowRight, ArrowUpRight, CalendarDays, ChevronLeft, ChevronRight, Clock, MapPin, Quote } from "lucide-react";
 import Link from "next/link";
 import { CountUp } from "./count-up";
@@ -120,7 +121,7 @@ export function PartnersBlock() {
                       <p className="text-xs font-semibold uppercase tracking-widest text-[#ffa3a7]">{p.tag}</p>
                       {p.logo && <span className="mt-3 inline-flex h-14 items-center rounded-2xl bg-white px-4 shadow-lg"><Image src={p.logo} alt={p.title} width={140} height={40} style={{ height: 34, width: "auto" }} className="object-contain" /></span>}
                     </div>
-                    {p.url && <a href={p.url} target="_blank" rel="noreferrer" tabIndex={on ? 0 : -1} className="inline-flex min-h-11 items-center gap-1 rounded-full bg-white px-5 text-sm font-semibold text-[#0a1630] transition hover:bg-[#ffa3a7]">Visit website<ArrowUpRight size={16} aria-hidden /><span className="sr-only"> for {p.title} (opens in new tab)</span></a>}
+                    {p.url && <a href={safeHref(p.url)} target="_blank" rel="noreferrer" tabIndex={on ? 0 : -1} className="inline-flex min-h-11 items-center gap-1 rounded-full bg-white px-5 text-sm font-semibold text-[#0a1630] transition hover:bg-[#ffa3a7]">Visit website<ArrowUpRight size={16} aria-hidden /><span className="sr-only"> for {p.title} (opens in new tab)</span></a>}
                   </div>
                 </div>
               );

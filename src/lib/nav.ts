@@ -40,6 +40,6 @@ export const adminNav: NavItem[] = [
     { label: "Tickets", href: "/admin/tickets" }, { label: "Messages", href: "/admin/messages" }, { label: "Website inbox", href: "/admin/inbox" }, { label: "Announcements", href: "/admin/notices" }, { label: "Forms & events", href: "/admin/forms" },
   ] },
   { label: "Setup", href: "/admin/cms", icon: "globe", tabs: [
-    { label: "Website content", href: "/admin/cms" }, { label: "Lists & options", href: "/admin/settings" }, { label: "Custom fields", href: "/admin/fields" },
+    { label: "Website content", href: "/admin/cms" }, { label: "Lists & options", href: "/admin/settings" }, { label: "Custom fields", href: "/admin/fields" }, { label: "Users & access", href: "/admin/users" },
   ] },
 ];

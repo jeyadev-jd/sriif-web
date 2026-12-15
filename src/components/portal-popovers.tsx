@@ -10,6 +10,7 @@ import type { Startup } from "@/lib/types";
 import { ChatApp } from "./chat/chat-app";
 import { targetsFor, unreadIn } from "./chat/model";
 import { cx } from "./ui";
+import { SecurityModal } from "./security-panel";
 
 const ICON = { Billing: Receipt, Support: LifeBuoy, Messages: MessagesSquare, Facilities: DoorOpen, Notices: Megaphone } as const;
 const KINDS: ("All" | NoteKind)[] = ["All", "Billing", "Support", "Facilities", "Notices"];
@@ -90,12 +91,14 @@ export function ChatBubble({ startupId }: { startupId: string }) {
 /** CRM-style account menu at the top right: who is signed in, quick links and sign out. */
 export function AccountMenu({ name, designation, email, role, startupName, onLogout }: { name: string; designation: string; email: string; role: string; startupName?: string; onLogout: () => void }) {
   const [open, setOpen] = useState(false);
+  const [sec, setSec] = useState(false);
   const ref = useDismiss(open, () => setOpen(false));
   const initials = name.replace(/^(Dr\.|Mr\.|Ms\.)\s*/, "").split(" ").map((x) => x[0]).slice(0, 2).join("");
   const links: [string, string][] = role === "startup"
     ? [["My startup profile", "/portal/profile"], ["Team & KYC", "/portal/team"], ["Billing & payments", "/portal/invoices"], ["Support tickets", "/portal/tickets"]]
     : role === "admin" ? [["Dashboard", "/admin"], ["Billing", "/admin/billing"], ["Helpdesk", "/admin/tickets"], ["Website content", "/admin/cms"]]
     : role === "accountant" ? [["Billing & dues", "/accounts"]] : [];
+  if (role === "admin") links.push(["Users & access", "/admin/users"]);
   return (
     <div ref={ref} className="relative">
       <button onClick={() => setOpen(!open)} aria-expanded={open} aria-label="Account menu" className="flex min-h-11 items-center gap-2 rounded-full py-1 pl-1 pr-2 hover:bg-slate-100">
@@ -110,9 +113,11 @@ export function AccountMenu({ name, designation, email, role, startupName, onLog
           </div>
           <ul className="my-1">{links.map(([l, h]) => <li key={h}><Link href={h} onClick={() => setOpen(false)} className="flex min-h-10 items-center rounded-lg px-3 text-sm text-slate-700 hover:bg-slate-50">{l}</Link></li>)}
             <li><Link href="/" className="flex min-h-10 items-center rounded-lg px-3 text-sm text-slate-700 hover:bg-slate-50">Public website</Link></li></ul>
+          <button onClick={() => { setOpen(false); setSec(true); }} className="flex min-h-10 w-full items-center rounded-lg px-3 text-sm text-slate-700 hover:bg-slate-50">Security: password & two-step</button>
           <button onClick={onLogout} className="flex min-h-10 w-full items-center rounded-lg px-3 text-sm font-semibold text-red-700 hover:bg-red-50">Sign out</button>
         </div>
       )}
+      <SecurityModal open={sec} onClose={() => setSec(false)} email={email} />
     </div>
   );
 }

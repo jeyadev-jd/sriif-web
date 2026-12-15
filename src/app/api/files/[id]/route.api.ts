@@ -1,10 +1,7 @@
-import { createReadStream } from "node:fs";
-import { stat } from "node:fs/promises";
-import path from "node:path";
-import { Readable } from "node:stream";
 import { currentUser } from "@/server/auth";
 import { prisma } from "@/server/prisma";
-import { FILES_DIR, safeFileId } from "@/server/uploads";
+import { getFile } from "@/server/storage";
+import { safeFileId } from "@/server/uploads";
 
 const INLINE = new Set(["application/pdf", "image/png", "image/jpeg", "image/webp", "audio/webm", "audio/ogg"]);
 
@@ -26,14 +23,13 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   // Same answer for "missing" and "not yours", so ids cannot be probed.
   const allowed = !!f && (u.role === "admin" || (u.role === "startup" && !!u.startupId && (f.startupId === u.startupId || (await sharedWith(u.startupId, id)))));
   if (!f || !allowed) return new Response("Not found", { status: 404 });
-  const p = path.join(FILES_DIR(), id);
-  const size = await stat(p).then((s) => s.size, () => -1);
-  if (size < 0) return new Response("Not found", { status: 404 });
+  const body = await getFile(req, `files/${id}`);
+  if (!body) return new Response("Not found", { status: 404 });
   const download = new URL(req.url).searchParams.has("download") || !INLINE.has(f.mime);
-  return new Response(Readable.toWeb(createReadStream(p)) as ReadableStream, {
+  return new Response(body, {
     headers: {
       "Content-Type": f.mime,
-      "Content-Length": String(size),
+      "Content-Length": String(f.size),
       "Content-Disposition": `${download ? "attachment" : "inline"}; filename*=UTF-8''${encodeURIComponent(f.name)}`,
       "X-Content-Type-Options": "nosniff",
       // Chrome will not render a PDF under a sandbox CSP; PDFs open in the browser's own viewer instead.

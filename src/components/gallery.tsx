@@ -1,5 +1,6 @@
 "use client";
 
+import { safeHref } from "@/lib/safe-url";
 import Image from "next/image";
 import { useState } from "react";
 import { fmtDate, useStore } from "@/lib/store";
@@ -49,7 +50,7 @@ export function Gallery({ flush }: { flush?: boolean }) {
         {open && (
           <figure>
             <div className="relative aspect-[16/10] overflow-hidden rounded-xl bg-mist"><Image src={open.img} alt={open.title} fill className="object-contain" sizes="768px" unoptimized={open.img.startsWith("data:")} /></div>
-            <figcaption className="mt-3 text-sm text-slate-600">{open.caption} · {fmtDate(open.date)}{open.link && <> · <a href={open.link} target="_blank" rel="noreferrer" className="text-brand underline">Read more</a></>}</figcaption>
+            <figcaption className="mt-3 text-sm text-slate-600">{open.caption} · {fmtDate(open.date)}{open.link && <> · <a href={safeHref(open.link)} target="_blank" rel="noreferrer" className="text-brand underline">Read more</a></>}</figcaption>
           </figure>
         )}
       </Modal>
